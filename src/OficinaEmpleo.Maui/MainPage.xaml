@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OficinaEmpleo.Maui.MainPage"
+             Title="Oficina Virtual de Empleo - Madrid">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Oficina Virtual de Empleo (Comunidad de Madrid)" FontSize="22" FontAttributes="Bold" />
+            <Label Text="Gestiona tu demanda de empleo: renovar, consultar estado, citas y documentos." FontSize="13" TextColor="Gray" />
+
+            <Frame BorderColor="#DDDDDD" Padding="12">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Autenticación" FontAttributes="Bold" />
+                    <Picker x:Name="MethodPicker" Title="Método de acceso">
+                        <Picker.Items>
+                            <x:String>Usuario y contraseña</x:String>
+                            <x:String>Certificado digital (Camerfirma/FNMT/PFX)</x:String>
+                            <x:String>DNI electrónico</x:String>
+                            <x:String>Cl@ve PIN</x:String>
+                        </Picker.Items>
+                    </Picker>
+
+                    <Entry x:Name="UsernameEntry" Placeholder="Usuario / NIF / NIE" />
+                    <Entry x:Name="PasswordEntry" Placeholder="Contraseña" IsPassword="True" />
+                    <Entry x:Name="CertPathEntry" Placeholder="Ruta certificado .pfx/.p12 (certificado/DNIe)" />
+                    <Entry x:Name="CertPasswordEntry" Placeholder="Contraseña del certificado / PIN" IsPassword="True" />
+                    <Entry x:Name="DniePkcs11Entry" Placeholder="Ruta librería PKCS#11 DNIe (opcional)" />
+                    <Entry x:Name="ClavePinEntry" Placeholder="Código Cl@ve PIN" />
+
+                    <HorizontalStackLayout Spacing="10">
+                        <CheckBox x:Name="DryRunCheck" IsChecked="True" />
+                        <Label Text="Modo simulación (no conecta al portal real)" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+
+                    <Button Text="Iniciar sesión" Clicked="OnLoginClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame BorderColor="#DDDDDD" Padding="12">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Gestiones" FontAttributes="Bold" />
+                    <Button Text="Consultar estado de la demanda" Clicked="OnStatusClicked" />
+                    <Button Text="Renovar demanda (DARDE)" Clicked="OnRenewClicked" />
+                    <Button Text="Ver citas" Clicked="OnAppointmentsClicked" />
+                    <Button Text="Listar documentos" Clicked="OnDocumentsClicked" />
+                    <Button Text="Cerrar sesión" Clicked="OnLogoutClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame BorderColor="#DDDDDD" Padding="12">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Solicitar cita" FontAttributes="Bold" />
+                    <Entry x:Name="OfficeEntry" Placeholder="Oficina (ej. Oficina de Empleo Madrid-Centro)" />
+                    <DatePicker x:Name="AppointmentDatePicker" />
+                    <Entry x:Name="ProcedureEntry" Placeholder="Trámite (ej. Renovación demanda)" />
+                    <Button Text="Solicitar cita" Clicked="OnRequestAppointmentClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame BorderColor="#DDDDDD" Padding="12">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Actualizar datos personales" FontAttributes="Bold" />
+                    <Entry x:Name="EmailEntry" Placeholder="Email" Keyboard="Email" />
+                    <Entry x:Name="PhoneEntry" Placeholder="Teléfono" Keyboard="Telephone" />
+                    <Entry x:Name="AddressEntry" Placeholder="Dirección" />
+                    <Entry x:Name="PostalCodeEntry" Placeholder="Código postal" Keyboard="Numeric" />
+                    <Entry x:Name="MunicipalityEntry" Placeholder="Municipio" />
+                    <Button Text="Actualizar datos" Clicked="OnUpdateDataClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Label Text="Resultado" FontAttributes="Bold" />
+            <Frame BorderColor="#CCCCCC" Padding="10" MinimumHeightRequest="120">
+                <Label x:Name="ResultLabel" Text="Listo. Seleccione un método y pulse 'Iniciar sesión'." LineBreakMode="WordWrap" />
+            </Frame>
+
+            <Label Text="Aviso: esta app es un cliente de automatización. Revise la configuración de URL/base y use modo simulación para pruebas. No almacena credenciales." FontSize="11" TextColor="Gray" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
