@@ -4,7 +4,6 @@ on:
   push:
     branches: [ '**' ]
     tags: [ '**' ]
-  delete:
   workflow_dispatch:
 
 jobs:
@@ -20,9 +19,19 @@ jobs:
           GITLAB_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
           GITLAB_REPO: ${{ secrets.GITLAB_MIRROR_REPO }}
         run: |
-          if [ -z "$GITLAB_TOKEN" ] || [ -z "$GITLAB_REPO" ]; then
+          set -euo pipefail
+          if [ -z "${GITLAB_TOKEN:-}" ] || [ -z "${GITLAB_REPO:-}" ]; then
             echo "GITLAB_MIRROR_TOKEN or GITLAB_MIRROR_REPO not set. Skipping."
             exit 0
           fi
           git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git" || git remote set-url gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git"
+          git fetch gitlab --prune || true
+          # Avoid loop: only push if there are differences
+          LOCAL_SHA=$(git rev-parse HEAD)
+          REMOTE_SHA=$(git rev-parse "gitlab/${GITHUB_REF_NAME}" 2>/dev/null || echo "none")
+          echo "local=$LOCAL_SHA remote=$REMOTE_SHA"
+          if [ "$LOCAL_SHA" = "$REMOTE_SHA" ]; then
+            echo "Already in sync. Nothing to push."
+            exit 0
+          fi
           git push --prune gitlab +refs/heads/*:refs/heads/* +refs/tags/*:refs/tags/*
