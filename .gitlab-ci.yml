@@ -10,11 +10,22 @@ mirror_to_github:
   script:
     - apk add --no-cache git
     - |
-      if [ -z "$GITHUB_MIRROR_TOKEN" ] || [ -z "$GITHUB_MIRROR_REPO" ]; then
+      set -eu
+      if [ -z "${GITHUB_MIRROR_TOKEN:-}" ] || [ -z "${GITHUB_MIRROR_REPO:-}" ]; then
         echo "GITHUB_MIRROR_TOKEN or GITHUB_MIRROR_REPO not set. Skipping."
         exit 0
       fi
-    - git clone --mirror "$CI_REPOSITORY_URL" /tmp/repo.git || true
-    - cd /tmp/repo.git
-    - git remote add github "https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/${GITHUB_MIRROR_REPO}.git" || git remote set-url github "https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/${GITHUB_MIRROR_REPO}.git"
-    - git push --prune github +refs/heads/*:refs/heads/* +refs/tags/*:refs/tags/*
+      git clone --mirror "$CI_REPOSITORY_URL" /tmp/repo.git
+      cd /tmp/repo.git
+      # Check if already in sync to avoid mirror loops
+      LOCAL_SHA=$(git rev-parse HEAD 2>/dev/null || echo "")
+      REMOTE_SHA=$(git ls-remote "https://x-access-token:${GITHUB_MIRROR_TOKEN}@github.com/${GITHUB_MIRROR_REPO}.git" refs/heads/${CI_COMMIT_BRANCH:-main} 2>/dev/null | awk '{print $1}' || echo "")
+      echo "local=$LOCAL_SHA remote=$REMOTE_SHA branch=${CI_COMMIT_BRANCH:-}"
+      if [ -n "$LOCAL_SHA" ] && [ "$LOCAL_SHA" = "$REMOTE_SHA" ]; then
+        echo "Already in sync. Nothing to push."
+        exit 0
+      fi
+      git -c credential.helper= \
+        -c 'credential.https://github.com.username=x-access-token' \
+        -c "credential.https://github.com.helper=!f(){ echo username=x-access-token; echo password=${GITHUB_MIRROR_TOKEN}; }; f" \
+        push --prune "https://github.com/${GITHUB_MIRROR_REPO}.git" +refs/heads/*:refs/heads/* +refs/tags/*:refs/tags/*

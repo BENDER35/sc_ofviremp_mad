@@ -24,14 +24,15 @@ jobs:
             echo "GITLAB_MIRROR_TOKEN or GITLAB_MIRROR_REPO not set. Skipping."
             exit 0
           fi
-          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git" || git remote set-url gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git"
-          git fetch gitlab --prune || true
-          # Avoid loop: only push if there are differences
-          LOCAL_SHA=$(git rev-parse HEAD)
-          REMOTE_SHA=$(git rev-parse "gitlab/${GITHUB_REF_NAME}" 2>/dev/null || echo "none")
-          echo "local=$LOCAL_SHA remote=$REMOTE_SHA"
-          if [ "$LOCAL_SHA" = "$REMOTE_SHA" ]; then
-            echo "Already in sync. Nothing to push."
-            exit 0
+          git remote add gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git" 2>/dev/null || git remote set-url gitlab "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git"
+          # Skip if same commit is already on remote branch (prevents loops)
+          if git ls-remote --exit-code --heads gitlab "${GITHUB_REF_NAME}" >/tmp/remote_head 2>/dev/null; then
+            REMOTE_SHA=$(awk '{print $1}' /tmp/remote_head | head -1)
+            LOCAL_SHA=$(git rev-parse HEAD)
+            echo "local=$LOCAL_SHA remote=$REMOTE_SHA"
+            if [ "$LOCAL_SHA" = "$REMOTE_SHA" ]; then
+              echo "Already in sync. Nothing to push."
+              exit 0
+            fi
           fi
           git push --prune gitlab +refs/heads/*:refs/heads/* +refs/tags/*:refs/tags/*
